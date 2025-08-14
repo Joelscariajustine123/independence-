@@ -1,0 +1,86 @@
+{% extends 'quiz/base.html' %}
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3>{{ quiz_set.title }}</h3>
+        <div id="timer" class="fs-4 fw-bold text-danger">60:00</div>
+    </div>
+    <div class="card-body">
+        <form id="quizForm">
+            {% csrf_token %}
+            {% for question in quiz_set.questions.all %}
+                <div class="mb-4">
+                    <p><strong>Q{{ forloop.counter }}: {{ question.text }}</strong></p>
+                    {% for choice in question.choices.all %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="{{ question.id }}" id="choice{{ choice.id }}" value="{{ choice.id }}">
+                            <label class="form-check-label" for="choice{{ choice.id }}">
+                                {{ choice.text }}
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+                <hr>
+            {% endfor %}
+            <button type="submit" class="btn btn-success w-100">Submit Quiz</button>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quizForm = document.getElementById('quizForm');
+    const timerDisplay = document.getElementById('timer');
+    let timeLeft = 3600; // 60 minutes in seconds
+
+    const timerInterval = setInterval(updateTimer, 1000);
+
+    function updateTimer() {
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            timerDisplay.textContent = "Time's Up!";
+            submitQuiz(); // Auto-submit when time is up
+        } else {
+            timeLeft--;
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+    }
+
+    async function submitQuiz() {
+        clearInterval(timerInterval); // Stop timer on manual submit
+        
+        const formData = new FormData(quizForm);
+        const answers = {};
+        for (let [key, value] of formData.entries()) {
+            if (key !== 'csrfmiddlewaretoken') {
+                answers[key] = value;
+            }
+        }
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const response = await fetch("{% url 'submit_quiz' quiz_set.id %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ answers: answers })
+        });
+        
+        const data = await response.json();
+        if(data.redirect_url) {
+            window.location.href = data.redirect_url;
+        } else {
+            alert('An error occurred during submission.');
+        }
+    }
+
+    quizForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        submitQuiz();
+    });
+});
+</script>
+{% endblock %}

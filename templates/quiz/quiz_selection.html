@@ -1,0 +1,24 @@
+{% extends 'quiz/base.html' %}
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Select a Quiz Set</h2>
+    </div>
+    <div class="card-body">
+        {% if quiz_sets %}
+            <div class="list-group">
+                {% for set in quiz_sets %}
+                    <a href="{% url 'quiz_view' set.id %}" class="list-group-item list-group-item-action">
+                        {{ set.title }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>You have completed all available quizzes! Well done!</p>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <a href="{% url 'scoreboard' %}" class="btn btn-info">View Scoreboard</a>
+    </div>
+</div>
+{% endblock %}
